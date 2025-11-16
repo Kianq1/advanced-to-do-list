@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Productivity App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #1e3c72, #2a5298, #00c9a7, #92fe9d);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      color: #f0f8ff;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+
+    .screen {
+      display: none;
+      min-height: 100vh;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    #intro { display: flex; }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 10px;
+      font-size: 16px;
+    }
+    .btn-primary { background:#00c9a7; color:#003333; }
+    .btn-secondary { background:#2a5298; color:#f0f8ff; }
+    .btn-danger { background:#ff6b6b; color:#fff; }
+
+    header {
+      background: rgba(0,0,0,0.4);
+      padding: 20px;
+      text-align: center;
+      width: 100%;
+      box-sizing: border-box;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+    }
+    h1 { margin: 0; }
+    #clock { margin-top: 6px; }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 20px;
+      gap: 20px;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .card {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 16px;
+      flex: 1;
+      min-width: 300px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #f0f8ff;
+    }
+
+    .task {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 6px 0;
+    }
+    .task.done { opacity: 0.6; text-decoration: line-through; }
+    .meta { font-size: 12px; color: #d0f0ff; margin-top: 4px; }
+
+    /* Priority colors */
+    .priority-high { background: rgba(255,0,0,0.28); border:1px solid rgba(255,0,0,0.55); }
+    .priority-medium { background: rgba(255,215,0,0.28); border:1px solid rgba(255,215,0,0.55); }
+    .priority-low { background: rgba(0,128,0,0.28); border:1px solid rgba(0,128,0,0.55); }
+
+    /* Progress UI */
+    .progress-wrapper { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .progress-container { flex: 1; background: rgba(255,255,255,0.2); border-radius: 20px; overflow: hidden; }
+    .progress-bar { height: 14px; background: linear-gradient(90deg,#00c9a7,#92fe9d); width: 0%; transition: width 0.25s ease; }
+    .progress-percent { font-size: 12px; min-width: 34px; text-align: right; }
+
+    .level-controls { margin-top: 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .level-controls button { padding: 4px 8px; font-size: 12px; }
+
+    /* Back button */
+    .top-actions { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <!-- Intro screen -->
+  <div id="intro" class="screen">
+    <h1>Welcome 🎉</h1>
+    <p>Loading your productivity app...</p>
+  </div>
+
+  <!-- Menu screen -->
+  <div id="menu" class="screen">
+    <h1>Main Menu</h1>
+    <div class="top-actions">
+      <button id="todoBtn" class="btn-primary">Go to To‑Do List</button>
+      <button class="btn-secondary" id="settingsBtn">Settings</button>
+      <button class="btn-secondary" id="aboutBtn">About</button>
+    </div>
+    <p style="opacity:.8; max-width:600px;">
+      Manage tasks, track per-task levels, and visualize progress. Choose a section to begin.
+    </p>
+  </div>
+
+  <!-- To‑Do List screen -->
+  <div id="app" class="screen">
+    <header>
+      <h1>To‑Do List ⏰ with Levels</h1>
+      <div id="clock"></div>
+    </header>
+
+    <div class="top-actions">
+      <button id="backToMenu" class="btn-secondary">← Back to Menu</button>
+    </div>
+
+    <div class="container">
+      <!-- Task list -->
+      <div class="card">
+        <h3>Tasks</h3>
+        <div id="taskList"></div>
+        <div id="emptyState">No tasks yet.</div>
+      </div>
+
+      <!-- Add task -->
+      <div class="card">
+        <h3>Add Task</h3>
+        <form id="taskForm">
+          <label>Title</label>
+          <input id="title" type="text" required />
+          <label>Notes</label>
+          <textarea id="notes"></textarea>
+          <label>Category</label>
+          <input id="category" type="text" />
+          <label>Priority</label>
+          <select id="priority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <label>Due time</label>
+          <input id="dueTime" type="time" />
+          <label><input id="trackProgress" type="checkbox" /> Track this task with progress bar</label>
+          <div id="levelsField" style="display:none;">
+            <label>Total Levels</label>
+            <input id="totalLevels" type="number" min="1" value="10" />
+          </div>
+          <button class="btn-primary" type="submit">Add Task</button>
+          <button class="btn-secondary" type="reset">Clear</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Screens
+    const intro = document.getElementById('intro');
+    const menu = document.getElementById('menu');
+    const app = document.getElementById('app');
+
+    // Show intro for 3 seconds, then menu
+    setTimeout(() => {
+      intro.style.display = 'none';
+      menu.style.display = 'flex';
+    }, 3000);
+
+    // Menu navigation
+    document.getElementById('todoBtn').addEventListener('click', () => {
+      menu.style.display = 'none';
+      app.style.display = 'flex';
+    });
+    document.getElementById('backToMenu').addEventListener('click', () => {
+      app.style.display = 'none';
+      menu.style.display = 'flex';
+    });
+
+    // To‑Do List logic
+    const $ = sel => document.querySelector(sel);
+    let tasks = [];
+
+    // Show/hide levels field when tracker is checked
+    $('#trackProgress').addEventListener('change', e => {
+      $('#levelsField').style.display = e.target.checked ? 'block' : 'none';
+    });
+
+    function uid() { return Math.random().toString(36).slice(2, 9); }
+
+    function render() {
+      const taskList = $('#taskList');
+      const emptyState = $('#emptyState');
+      taskList.innerHTML = '';
+
+      if (!tasks.length) {
+        emptyState.style.display = 'block';
+        return;
+      }
+      emptyState.style.display = 'none';
+
+      tasks.forEach(t => {
+        const percent = t.track && t.totalLevels > 0
+          ? Math.round((t.level / t.totalLevels) * 100)
+          : 0;
+
+        let priorityClass = 'priority-medium';
+        if (t.priority === 'high') priorityClass = 'priority-high';
+        if (t.priority === 'low') priorityClass = 'priority-low';
+
+        const div = document.createElement('div');
+        div.className = 'task ' + priorityClass + (t.done ? ' done' : '');
+        div.innerHTML = `
+          <div style="flex:1;">
+            <strong>${escapeHTML(t.title)}</strong>
+            <div class="meta">
+              ${t.category ? '📂 ' + escapeHTML(t.category) + ' | ' : ''}
+              🔥 ${escapeHTML(t.priority)} | ${t.dueTime ? '⏰ ' + escapeHTML(t.dueTime) : '⏳ No time'}
+              ${t.track ? ' | 🎯 Tracked' : ''}
+            </div>
+            ${t.notes ? '<div class="meta">' + escapeHTML(t.notes) + '</div>' : ''}
+            ${t.track ? `
+              <div class="progress-wrapper">
+                <span class="progress-percent">${percent}%</span>
+                <div class="progress-container">
+                  <div class="progress-bar" style="width:${percent}%"></div>
+                </div>
+              </div>
+              <div class="level-controls">
+                Level: <span class="level">${t.level}</span> / ${t.totalLevels}
+                <button class="btn-secondary minus">-</button>
+                <button class="btn-secondary plus">+</button>
+              </div>` : ''}
+          </div>
+          <div>
+            <button class="btn-secondary complete">✔</button>
+            <button class="btn-danger delete">✖</button>
+          </div>
+        `;
+
+        // Actions
+        div.querySelector('.complete').addEventListener('click', () => {
+          t.done = !t.done;
+          render();
+        });
+
+        div.querySelector('.delete').addEventListener('click', () => {
+          tasks = tasks.filter(x => x.id !== t.id);
+          render();
+        });
+
+        if (t.track) {
+          div.querySelector('.plus').addEventListener('click', () => {
+            if (t.level < t.totalLevels) t.level++;
+            render();
+          });
+          div.querySelector('.minus').addEventListener('click', () => {
+            if (t.level > 0) t.level--;
+            render();
+          });
+        }
+
+        taskList.appendChild(div);
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[s]);
+    }
+
+    // Add task
+    $('#taskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = $('#title').value.trim();
+      if (!title) {
+        alert('Title is required');
+        return;
+      }
+      const track = $('#trackProgress').checked;
+      const totalLevels = track ? Math.max(1, parseInt($('#totalLevels').value, 10) || 1) : 0;
+
+      tasks.push({
+        id: uid(),
+        title,
+        notes: $('#notes').value.trim(),
+        category: $('#category').value.trim(),
+        priority: $('#priority').value,
+        dueTime: $('#dueTime').value || null,
+        track,
+        totalLevels,
+        level: 0,
+        done: false
+      });
+
+      render();
+      e.target.reset();
+      $('#levelsField').style.display = 'none';
+    });
+
+    // Live clock
+    function updateClock() {
+      document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
